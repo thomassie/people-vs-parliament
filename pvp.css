@@ -334,6 +334,25 @@
 .pvp .foot h2 { font-size: var(--step-2); }
 .pvp .foot ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; color: var(--muted); max-width: 44rem; }
 .pvp .foot .credit { font-family: var(--font-support); margin-top: 1.25rem; font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- Section links and "↑ Top" (design guide 2.4) ----------
+   One row of links to the sections first in the embed, "↑ Top" at the top right of every later section, on the line of
+   its rule. The host's scroll-padding-top is its header's height, so 0.75rem of scroll margin stops a target 0.75rem
+   below the header (the script computes the same when it scrolls). */
+.pvp .sec-nav { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; padding-block: 0.75rem; border-bottom: 1px solid var(--rule);
+  font-family: var(--font-support); font-size: 0.875rem; line-height: 1.5; }
+.pvp .sec-nav a { color: var(--ink); }
+.pvp .sec-nav:focus { outline: none; }
+.pvp .sec-nav a:focus-visible, .pvp .sec-top:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.pvp .sec-nav, .pvp h2[id] { scroll-margin-top: 0.75rem; }
+.pvp h2[tabindex="-1"]:focus { outline: none; }
+.pvp .block, .pvp .foot { position: relative; }
+.pvp .sec-top { position: absolute; top: 0.6rem; right: 0; z-index: 2; padding: 0.2rem 0; font-family: var(--font-support);
+  font-size: 0.8125rem; line-height: 1.5; color: var(--muted); text-decoration: none; }
+.pvp .sec-top:hover, .pvp .sec-top:focus-visible { color: var(--ink); text-decoration: underline; }
+.pvp--standalone .wrap > .sec-top { right: max(16px, env(safe-area-inset-right, 0px)); }
+/* phones: more room above the heading, so "↑ Top" does not sit on it */
+@container pvp (max-width: 760px) { .pvp :is(.block, .foot):has(> .sec-top) { padding-top: 3.25rem; } }
 .pvp .error { padding: 1rem 1.25rem; border-radius: var(--radius); border: 1px solid var(--red); }
 /* ---------- Commune by commune ---------- */
 /* Red = voting against the National Council, as everywhere on the page; darker = more often.

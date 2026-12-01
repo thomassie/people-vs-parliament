@@ -125,8 +125,8 @@
   </section>
 </div>
 
-<section class="foot wrap" aria-label="How this is counted">
-  <h2>How this is counted<svg class="title-dot" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="5"/></svg></h2>
+<section class="foot wrap" aria-labelledby="pvp-h-method">
+  <h2 id="pvp-h-method">Method and sources<svg class="title-dot" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="5"/></svg></h2>
   <div>
     <ul>
       <li>A vote counts as <em>against parliament</em> when the people&rsquo;s majority (more than 50% yes) is on the other side of the National Council&rsquo;s majority.</li>
@@ -145,6 +145,9 @@
 </section>`;
   // data-header="false": the host page shows its own label, title and description, so drop the whole masthead
   if (root.dataset.header === 'false') root.querySelector('.masthead').remove();
+  // section links at the top and "↑ Top" in each later section
+  sectionLinks({ id: 'pvp-nav', navClass: 'wrap', place: (nav) => root.querySelector('.pvp__main').prepend(nav),
+    items: [['pvp-h-voteday', 'Vote day'], ['pvp-h-decades', 'Decade by decade'], ['pvp-h-votes', 'Every vote'], ['pvp-h-splits', 'The widest splits'], ['pvp-h-communes', 'Commune by commune'], ['pvp-h-next', 'Next on the ballot'], ['pvp-h-method', 'Method and sources']] });
 
   const FORM = { 1: 'Mandatory referendum', 2: 'Optional referendum', 3: 'Popular initiative' };
   const FORM_ANY = Object.assign({ 4: 'Direct counter-proposal', 5: 'Tie-break question' }, FORM);
@@ -157,6 +160,68 @@
   const pct2 = (v) => (v == null ? '–' : d3.format('.2f')(v) + '%');  // vote-day figures, as officially reported
   const state = { form: 'all', period: 'all', focus: null };
   let VOTES = [];
+
+  // ---------- section links and "↑ Top" (design guide 2.4; the same function on every page of this repository) ----------
+  // One row of links to the sections, first thing in the embed, and "↑ Top" back to that row in every section but the
+  // first. The links scroll by script and leave the address alone (where a page keeps its view in the hash, the hash is
+  // the view's). A target stops 0.75rem below the host's sticky header, found from the element at the top of the window
+  // (data-top-offset="…" on the container overrides it). o.items: [heading id, short text]; o.place(nav) puts the row
+  // in; o.noTop: heading ids without "↑ Top"; o.topIn(h): where a heading's "↑ Top" goes (default: its section);
+  // o.target(h): the element to bring into view (default: the heading); o.land(el, below): where it stops, in px from
+  // the window's top (default: below the header).
+  function sectionLinks(o) {
+    const nav = document.createElement('nav');
+    nav.className = 'sec-nav' + (o.navClass ? ' ' + o.navClass : '');
+    nav.id = o.id;
+    nav.tabIndex = -1;
+    nav.setAttribute('aria-label', 'On this page');
+    nav.innerHTML = o.items.map(([id, text]) => '<a href="#' + id + '">' + text + '</a>').join('');
+    o.place(nav);
+    o.items.forEach(([id]) => {
+      const h = root.querySelector('#' + id);
+      if (!h || (o.noTop || []).includes(id)) return;
+      const host = o.topIn ? o.topIn(h) : h.closest('section, footer');
+      if (host) host.insertAdjacentHTML('afterbegin', '<a class="sec-top" href="#' + o.id + '">&uarr;&nbsp;Top</a>');
+    });
+    const headerBottom = () => {
+      const set = Number(root.dataset.topOffset);
+      if (root.dataset.topOffset != null && root.dataset.topOffset !== '' && Number.isFinite(set)) return set;
+      let n = document.elementFromPoint(Math.round(window.innerWidth / 2), 2), bottom = 0;
+      while (n && n !== document.body && n !== document.documentElement) {
+        if (root.contains(n)) break;
+        const pos = getComputedStyle(n).position;
+        if (pos === 'fixed' || pos === 'sticky') { bottom = Math.max(0, n.getBoundingClientRect().bottom); break; }
+        n = n.parentElement;
+      }
+      return bottom;
+    };
+    function go(el, focus) {
+      const below = headerBottom() + 12;
+      const at = o.land && el !== nav ? o.land(el, below) : null;
+      const y = Math.max(0, Math.round(window.scrollY + el.getBoundingClientRect().top - (at == null ? below : at)));
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+      try { window.scrollTo({ top: y, behavior }); } catch (e) { window.scrollTo(0, y); }
+      if (focus) { if (!focus.hasAttribute('tabindex')) focus.setAttribute('tabindex', '-1'); focus.focus({ preventScroll: true }); }
+    }
+    root.addEventListener('click', (ev) => {
+      const a = ev.target.closest('.sec-nav a, a.sec-top');
+      if (!a || !root.contains(a) || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      const t = root.querySelector(a.getAttribute('href'));
+      if (!t) return;
+      ev.preventDefault();
+      if (t === nav) go(nav, nav);
+      else go(o.target ? o.target(t) : t, t);
+    });
+    // a link to a section the current view hides is hidden too
+    const sync = () => nav.querySelectorAll('a').forEach((a) => {
+      const t = root.querySelector(a.getAttribute('href'));
+      const off = !t || !!t.closest('[hidden]');
+      if (a.hidden !== off) a.hidden = off;
+    });
+    sync();
+    if ('MutationObserver' in window) new MutationObserver(sync).observe(root, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    return { go, nav };
+  }
 
   // ---------- helpers ----------
   const $ = (sel) => root.querySelector(sel.replace(/#([\w-]+)/g, '#pvp-$1'));
